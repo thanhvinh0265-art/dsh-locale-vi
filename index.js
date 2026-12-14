@@ -14,13 +14,25 @@
  * Everything here is defensive on purpose: a broken Host half fails the whole
  * Harness boot, so any failure is caught, logged, and the plugin stays inert.
  */
-import { readFile, writeFile, readdir, open } from 'node:fs/promises'
+import { readFile, writeFile, readdir } from 'node:fs/promises'
+import * as nodeFs from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
 /** <profile>/node_modules/dsh-locale-vi -> <profile> */
 const PROFILE_DIR = path.dirname(path.dirname(PLUGIN_DIR))
+// Inside Electron, `node:fs` is patched to treat `app.asar` as a virtual
+// directory, so open() on the archive itself fails with ENOENT. `original-fs`
+// is Electron's unpatched fs and reads the archive as plain bytes. In plain
+// Node (tests, CLI) `original-fs` does not exist and `node:fs` is already raw.
+let originalFs = null
+try {
+  originalFs = createRequire(import.meta.url)('original-fs')
+} catch {
+  originalFs = null
+}
 const DICT_FILE = path.join(PLUGIN_DIR, 'locale', 'dict.json')
 const CLIENT_FILE = path.join(PLUGIN_DIR, 'client.js')
 const MARK_BEGIN = '/* VI-DICTS-BEGIN */'
@@ -35,6 +47,9 @@ const NS_ALIAS = { 'plugin:dsh-context': 'dsh-context' }
 const MAX_PER_RUN = 250
 
 export const name = 'dsh-locale-vi'
+// Exposed for the offline tests (tests import them directly; the Harness
+// ignores every export except `name` and `apply`).
+export { listSiblingBundles, readAsarEntries, extractDicts }
 
 export function apply(ctx) {
   try {
@@ -61,14 +76,28 @@ export function apply(ctx) {
 
 /* ------------------------------------------------------------------ corpus */
 
-async function listSiblingBundles() {
-  const roots = [path.join(PROFILE_DIR, 'node_modules'), PLUGIN_DIR]
-  const files = []
-  const push = (dir, pkg) => {
-    files.push({ label: pkg, file: path.join(dir, 'lib', 'client.js') })
-    files.push({ label: pkg, file: path.join(dir, 'client.js') })
+/** Directories that may hold installed Client bundles (profile node_modules). */
+function nodeModulesRoots() {
+  const roots = []
+  const add = (dir) => {
+    if (!dir) return
+    const abs = path.resolve(dir)
+    if (!roots.includes(abs)) roots.push(abs)
   }
-  for (const root of roots) {
+  // The Host is ideally launched with DSH_PROFILE_DIR; the other two cover
+  // older Hosts and the default profile location. They are needed because
+  // PLUGIN_DIR may be the real path of a symlink/junction outside the profile.
+  if (process.env.DSH_PROFILE_DIR) add(path.join(process.env.DSH_PROFILE_DIR, 'node_modules'))
+  const profile = process.env.DSH_PROFILE || 'desktop'
+  if (process.env.DSH_HOME) add(path.join(process.env.DSH_HOME, 'profiles', profile, 'node_modules'))
+  if (process.env.USERPROFILE) add(path.join(process.env.USERPROFILE, '.dsh', 'profiles', profile, 'node_modules'))
+  add(path.join(PROFILE_DIR, 'node_modules'))
+  return roots
+}
+
+async function listSiblingBundles() {
+  const packages = []
+  for (const root of nodeModulesRoots()) {
     let entries = []
     try {
       entries = await readdir(root, { withFileTypes: true })
@@ -76,8 +105,9 @@ async function listSiblingBundles() {
       continue
     }
     for (const entry of entries) {
-      if (!entry.isDirectory()) continue
       if (entry.name.startsWith('.')) continue
+      // Profile packages are often symlinks/junctions to a development checkout.
+      if (!entry.isDirectory() && !entry.isSymbolicLink()) continue
       const dir = path.join(root, entry.name)
       if (entry.name.startsWith('@')) {
         let scoped = []
@@ -87,14 +117,41 @@ async function listSiblingBundles() {
           continue
         }
         for (const sub of scoped) {
-          if (sub.isDirectory()) push(path.join(dir, sub.name), entry.name + '/' + sub.name)
+          if (sub.isDirectory() || sub.isSymbolicLink()) packages.push([path.join(dir, sub.name), entry.name + '/' + sub.name])
         }
         continue
       }
-      push(dir, entry.name)
+      packages.push([dir, entry.name])
+    }
+  }
+  packages.push([PLUGIN_DIR, 'dsh-locale-vi'])
+  const files = []
+  for (const [dir, pkg] of packages) {
+    files.push({ label: pkg, file: path.join(dir, 'client.js') })
+    let names = []
+    try {
+      names = await readdir(path.join(dir, 'lib'), { withFileTypes: true })
+    } catch {
+      continue
+    }
+    // Bundles other than lib/client.js also publish locale namespaces:
+    // lib/client.launcher.js, lib/client.page.js, lib/client.settings.js, ...
+    for (const name of names) {
+      if (name.isFile() && /^client(\.[^/]+)?\.js$/.test(name.name)) {
+        files.push({ label: pkg, file: path.join(dir, 'lib', name.name) })
+      }
     }
   }
   return files
+}
+
+function readExact(fs, fd, buffer, length, position) {
+  let done = 0
+  while (done < length) {
+    const n = fs.readSync(fd, buffer, done, length - done, position + done)
+    if (!n) throw new Error('short read')
+    done += n
+  }
 }
 
 async function readAsarEntries() {
@@ -104,16 +161,18 @@ async function readAsarEntries() {
   if (process.env.LOCALAPPDATA) {
     candidates.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'DeepSeek Harness', 'resources', 'app.asar'))
   }
+  const fs = originalFs || nodeFs
   for (const asar of candidates) {
-    let handle
+    let fd = null
     try {
-      handle = await open(asar, 'r')
+      fd = fs.openSync(asar, 'r')
       const head = Buffer.alloc(16)
-      await handle.read(head, 0, 16, 0)
+      readExact(fs, fd, head, 16, 0)
       const dataSize = head.readUInt32LE(4)
       const jsonLength = head.readUInt32LE(12)
+      if (jsonLength > 64 * 1024 * 1024) throw new Error('asar header too large')
       const jsonBuf = Buffer.alloc(jsonLength)
-      await handle.read(jsonBuf, 0, jsonLength, 16)
+      readExact(fs, fd, jsonBuf, jsonLength, 16)
       const header = JSON.parse(jsonBuf.toString('utf8'))
       const base = 8 + dataSize
       const found = []
@@ -124,9 +183,13 @@ async function readAsarEntries() {
         const offset = typeof node.offset === 'number' ? node.offset : typeof node.offset === 'string' ? Number(node.offset) : NaN
         const size = typeof node.size === 'number' ? node.size : typeof node.size === 'string' ? Number(node.size) : NaN
         if (Number.isFinite(offset) && Number.isFinite(size) && size > 0) {
-          const match = /(dsh-client-ui-[^/]+)\/lib\/client\.js$/.exec(prefix)
-          if (match) {
-            found.push({ label: '@deepseek-ai/' + match[1], file: null, offset: base + offset, size })
+          // Every shipped lib/client*.js may register a locale namespace, not
+          // only the dsh-client-ui-* packages: DSH 0.3.0 also ships
+          // dsh-app-cast, dsh-cua, dsh-experimental-client-ui-*, dsh-message-quotes,
+          // dsh-session-*, dsh-timeline, ... as built-in Clients.
+          const match = /((?:@[^/]+\/)?[^/]+)\/lib\/(client(?:\.[^/]+)?\.js)$/.exec(prefix)
+          if (match && size <= 16 * 1024 * 1024) {
+            found.push({ label: match[1], file: null, offset: base + offset, size })
           }
           return
         }
@@ -135,14 +198,20 @@ async function readAsarEntries() {
       walk(header, '')
       for (const item of found) {
         const buf = Buffer.alloc(item.size)
-        await handle.read(buf, 0, item.size, item.offset)
+        readExact(fs, fd, buf, item.size, item.offset)
         item.text = buf.toString('utf8')
       }
-      return found
+      if (found.length) return found
     } catch {
       continue
     } finally {
-      if (handle) await handle.close().catch(() => {})
+      if (fd !== null) {
+        try {
+          fs.closeSync(fd)
+        } catch {
+          /* ignore */
+        }
+      }
     }
   }
   return []

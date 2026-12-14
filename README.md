@@ -8,14 +8,28 @@ client plugin that publishes English strings through `ctx.locale`.
 | | |
 |---|---|
 | Languages added | `vi` (fallback `en`) |
-| Namespaces | **76** |
-| Translated keys | **4,384** |
-| Source strings | ~106,000 characters of English |
+| Namespaces | **96** |
+| Translated keys | **6,421** |
+| Source strings | ~170,000 characters of English |
 | Dependencies | none |
 | Host code | optional: the `/vi-sync` command (re-scans installed plugins for new English strings) |
 
 ## Changelog
 
+- **0.4.0** — coverage for DSH **0.3.0-rc.2**: 2,037 new strings across 20 namespaces — 346
+  Command Code strings (`settings.commandcode`, `panel.commandcode` from the bundled
+  `@mars-sea/dsh-commandcode-provider` 0.20.1) and 1,691 strings in 18 namespaces that were already
+  installed but skipped by the old extractor: `forgePanel` (695), `liveshare` (226), `stats` (178),
+  `voice-input` (142), `cuaActions` + `cuaPermissions` (138), `deepseekChatImport` (56),
+  `session-inspector` (52), `common` (41), `cotTranslation` (32), `inspectorSettings` (30),
+  `remoteConnection` (30), `sessionAutoResume` (26), `session-log-download` (14),
+  `inspectorLauncher` + `inspectorPanel` (21), `appCast` (9), `messageQuotes` (1). 96 namespaces,
+  6,421 keys in total. `/vi-sync` fixed for the new desktop build: Electron's patched `fs` treats
+  `app.asar` as a virtual directory, so the old raw `open()` returned ENOENT and the command reported
+  "no UI bundles readable". The scanner now reads the archive through `original-fs` (falling back
+  to the plain `fs` on Node), finds every `/lib/client*.js` bundle that registers locale strings
+  (including scoped packages and profile siblings), and resolves the profile from
+  `DSH_PROFILE_DIR` / `DSH_HOME` / `USERPROFILE`.
 - **0.3.2** — terminology: *agent* is now translated consistently as **"tác nhân"** (126 keys:
   *agent* → "tác nhân", *subagent* → "tác nhân con", *agent loop* → "vòng lặp tác nhân",
   *agent team* → "tác nhân làm việc nhóm", *agent preset* → "bộ thiết lập sẵn cho tác nhân").
@@ -126,7 +140,7 @@ MIT.
 Gói ngôn ngữ tiếng Việt cho DeepSeek Harness: thêm **Tiếng Việt** vào menu chọn ngôn ngữ của giao diện
 Web và nạp từ điển cho mọi plugin client có phát hành chuỗi tiếng Anh qua `ctx.locale`.
 
-**2.354 khoá / 29 namespace / ~46.400 ký tự** đã dịch, gồm trọn bộ `dsh-context` (706 khoá).
+**6.421 khoá / 96 namespace / ~170.000 ký tự nguồn** đã dịch, gồm trọn bộ `dsh-context` (706 khoá).
 
 Cài: làm theo **Settings → Plugins** của app, hoặc `dsh plugin --profile <profile> add dsh-locale-vi`,
 rồi tải lại trang và chọn **Cài đặt → Ngôn ngữ → Tiếng Việt**.
