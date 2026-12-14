@@ -16,6 +16,13 @@ client plugin that publishes English strings through `ctx.locale`.
 
 ## Changelog
 
+- **0.3.2** — terminology: *agent* is now translated consistently as **"tác nhân"** (126 keys:
+  *agent* → "tác nhân", *subagent* → "tác nhân con", *agent loop* → "vòng lặp tác nhân",
+  *agent team* → "tác nhân làm việc nhóm", *agent preset* → "bộ thiết lập sẵn cho tác nhân").
+  "Tác nhân" is the established Vietnamese AI-textbook term for an autonomous acting entity
+  (cf. 智能体 in Chinese), unlike "đại lý" (commercial agent) or "trợ lý" (assistant). The literal
+  tool name `subagent` and code identifiers are left untouched. No new keys: still 76 namespaces,
+  4,384 keys.
 - **0.3.1** — coverage for DSH **0.3.0-rc.1**: 478 new strings translated against both the English
   and the Chinese source (the Chinese text resolves several ambiguous English UI strings), including
   the eight namespaces the new build adds — `connectors`, `slotInspector`, `sessionPanel`,
