@@ -8,14 +8,23 @@ client plugin that publishes English strings through `ctx.locale`.
 | | |
 |---|---|
 | Languages added | `vi` (fallback `en`) |
-| Namespaces | **68** |
-| Translated keys | **3,906** |
-| Source strings | ~96,000 characters of English |
+| Namespaces | **76** |
+| Translated keys | **4,384** |
+| Source strings | ~106,000 characters of English |
 | Dependencies | none |
 | Host code | optional: the `/vi-sync` command (re-scans installed plugins for new English strings) |
 
 ## Changelog
 
+- **0.3.1** — coverage for DSH **0.3.0-rc.1**: 478 new strings translated against both the English
+  and the Chinese source (the Chinese text resolves several ambiguous English UI strings), including
+  the eight namespaces the new build adds — `connectors`, `slotInspector`, `sessionPanel`,
+  `desktopOffice`, `read-aloud`, `execHost`, `sidebarSourcePreview`, `connectorAccount` — 76
+  namespaces, 4,384 keys in total. A review pass over the old dictionary fixed the `nightly` update
+  channel mislabelled "Development", a missing `{path}` placeholder in `settings.webSearch`, an
+  explanatory sentence that exists only in Vietnamese in `countHint`, the `Huỷ`/`Hủy` diacritic
+  inconsistency (18 keys), the opaque "ngắt dòng" for *line wrap* (now "xuống dòng tự động"), and
+  the elliptical "Bị chặn bởi phụ thuộc" (now "…bởi các phụ thuộc").
 - **0.3.0** — `/vi-sync` actually works again on current desktop builds: electron-builder now
   stores asar `offset` values as decimal *strings*, and the scanner only accepted numbers, so it
   read **zero** bundles out of `app.asar` and reported "already complete" while the UI stayed
