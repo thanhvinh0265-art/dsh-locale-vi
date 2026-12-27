@@ -8,14 +8,32 @@ client plugin that publishes English strings through `ctx.locale`.
 | | |
 |---|---|
 | Languages added | `vi` (fallback `en`) |
-| Namespaces | **96** |
-| Translated keys | **6,421** |
-| Source strings | ~170,000 characters of English |
+| Namespaces | **90** |
+| Translated keys | **6,800** |
+| Source strings | ~190,000 characters of English |
 | Dependencies | none |
 | Host code | optional: the `/vi-sync` command (re-scans installed plugins for new English strings) |
 
 ## Changelog
 
+- **0.5.0** — coverage for DSH **0.4.0-rc.1**: refreshed against the new desktop build, 90 namespaces,
+  6,800 keys (~190,000 English characters). 1,300 entries are newly translated or retranslated:
+  1,248 new keys and 52 English strings that were rewritten. DSH core adds 265 new keys and changes
+  39 — notably two new namespaces, `worktreeUi` (91 strings: run a Session in its own worktree, keep
+  worktrees on archive) and `codeViewer` (19 strings: the side file viewer's find bar), plus growth in
+  `pluginManager` (+31), `execHost` (+28, remote-machine connection flows), `settings.models` (+19,
+  auxiliary models), `workspace` (+16, multi-folder workspaces), `cuaPermissions` (+15), `sessionPanel`
+  (+9), `connectors` (+6, MCP import from Kimi Code / ZCode / Antigravity), `sidebarPdf` (+6) and
+  `settings.account` (+6). Two updated bundled plugins: `dsh-opencode-go` adds the new
+  `settings.opencode-go` namespace (649 strings), and `@mars-sea/dsh-commandcode-provider` gains 15
+  keys and changes 13 English strings in `settings.commandcode`. `dsh-context` 0.100.1 is covered in
+  full: 940 keys — 319 new translations plus 621 old ones reviewed against the new EN/ZH sources,
+  with 27 corrected (a hard-coded "384 token" restored to the `{cap}` placeholder, a stale `{n}`
+  removed from `(teamSubs)`, "Context Timeline" naming, events vs. messages, "most failures" /
+  "most repeated", and longer descriptions that had drifted). Namespaces that no longer exist in the
+  new corpus or profile — 9 of them, 452 keys, e.g. `dsh-deepseek-usage`, `dsh-pdf-mineru`,
+  `permission.access`, `settings.plugins`, `workflowRun` — were dropped. Tests: `test_client.mjs` OK
+  (90 namespaces, 6,800 keys, 91 disposers), `test_host.mjs` OK, `test_asar_electron.mjs` OK.
 - **0.4.0** — coverage for DSH **0.3.0-rc.2**: 2,037 new strings across 20 namespaces — 346
   Command Code strings (`settings.commandcode`, `panel.commandcode` from the bundled
   `@mars-sea/dsh-commandcode-provider` 0.20.1) and 1,691 strings in 18 namespaces that were already
@@ -88,10 +106,13 @@ when a plugin renames a namespace.
 
 ## Coverage and limits
 
-Translated: `chat`, `conversation`, `trajectory`, `workspace`, `dsh-context` (706 keys),
-`dsh-pdf-mineru`, `dsh-deepseek-usage`, `subagent`, `job`, `plan`, `goal`, `skill`, `feedback`,
-`command`, `model`, `cordis`, `sidebar*`, `open-in-app`, `deliverables`, `schedule.catalog`,
-`settings.theme`, `settings.locale`.
+Translated: every namespace in DSH 0.4.0-rc.1's own client bundles — 86 namespaces, 4,850 keys
+(`chat`, `conversation`, `trajectory`, `workspace`, `execHost`, `worktreeUi`, `codeViewer`,
+`pluginManager`, `settings.*`, `sidebar*`, `subagent`, `job`, `plan`, `goal`, `skill`, `feedback`,
+`command`, `model`, `cordis`, `open-in-app`, `deliverables`, …). Client plugins currently installed:
+`settings.opencode-go` (649), `settings.commandcode` (293) and `panel.commandcode` (68) from the
+bundled `dsh-opencode-go` and `@mars-sea/dsh-commandcode-provider`, plus `dsh-context` 0.100.1
+(940 keys).
 
 Not translated, by design of the mechanism: plugins that hard-code English and publish no dictionary,
 the shell strings in DSH's own frontend bundle, and everything on the Host side (tool descriptions,
@@ -105,7 +126,7 @@ When DSH or a plugin updates, new keys appear in English. Refresh the corpus and
 python extract_locale.py && python split_en.py
 python sync_vi.py            # lists new keys and writes pending/<ns>.json
 python build_client.py       # regenerates client.js from vi/*.json
-node test_client.mjs         # dry-run: registers 29 namespaces in a stub ctx
+node test_client.mjs         # dry-run: registers the dictionaries in a stub ctx
 ```
 
 A missing key is never an error — it falls back to English.
@@ -140,7 +161,7 @@ MIT.
 Gói ngôn ngữ tiếng Việt cho DeepSeek Harness: thêm **Tiếng Việt** vào menu chọn ngôn ngữ của giao diện
 Web và nạp từ điển cho mọi plugin client có phát hành chuỗi tiếng Anh qua `ctx.locale`.
 
-**6.421 khoá / 96 namespace / ~170.000 ký tự nguồn** đã dịch, gồm trọn bộ `dsh-context` (706 khoá).
+**6.800 khoá / 90 namespace / ~190.000 ký tự nguồn** đã dịch, gồm trọn bộ `dsh-context` 0.100.1 (940 khoá) và hai plugin đi kèm `dsh-opencode-go`, `dsh-commandcode-provider`. Cập nhật cho DSH **0.4.0-rc.1** (27/12/2026).
 
 Cài: làm theo **Settings → Plugins** của app, hoặc `dsh plugin --profile <profile> add dsh-locale-vi`,
 rồi tải lại trang và chọn **Cài đặt → Ngôn ngữ → Tiếng Việt**.
