@@ -8,13 +8,30 @@ client plugin that publishes English strings through `ctx.locale`.
 | | |
 |---|---|
 | Languages added | `vi` (fallback `en`) |
-| Namespaces | **90** |
-| Translated keys | **6,800** |
-| Source strings | ~190,000 characters of English |
+| Namespaces | **91** |
+| Translated keys | **7,101** |
+| Source strings | ~175,000 characters of English (current DSH corpus) |
 | Dependencies | none |
 | Host code | optional: the `/vi-sync` command (re-scans installed plugins for new English strings) |
 
 ## Changelog
+
+- **0.6.0** — coverage for DSH **0.4.0-rc.2**: 91 namespaces, 7,101 keys. The DSH core and the UI strings of
+  the experimental bundles were already covered by 0.5.0; this release closes the two real gaps:
+  (1) **plugin-card metadata** — titles and descriptions of bundle cards are `LocalizedText` maps
+  (`{en, zh, ...}`) resolved by `ctx.locale.resolveText()`, which never consults the dictionary registry.
+  The client half now wraps that method: while `vi` is active, a map without `vi` looks up its English
+  text in a new table (`locale/meta-vi.json`, 36 strings: title + description of all 18 optional
+  bundles — Timeline, Office read-only preview, Session search, Persistent terminals, DSH badge skill,
+  Conversation-following titles, Voice input, Read aloud, Machine translation of reasoning, Auto
+  authorization review, Developer tools, LiveShare, Custom plugin indexes, Git worktrees, Change
+  requests & worktrees, Session auto-resume, Connectors, Host). The wrapper is installed on the locale
+  instance, falls back to a prototype patch when a service is frozen, never applies outside `vi`, and is
+  restored on dispose. (2) **new profile-plugin strings** — `michengai.codexUi` (234 new keys: the Codex
+  UI panel) and `settings.opencode-go` (67 new keys and 77 rewritten English strings, retranslated:
+  144 entries). `test_client.mjs` OK (91 namespaces, 7,101 keys, 92 disposers); `test_meta.mjs` OK
+  (overlay on normal and frozen locale, unknown text, `vi` precedence, active=`en` passthrough,
+  dispose); `test_host.mjs` OK.
 
 - **0.5.0** — coverage for DSH **0.4.0-rc.1**: refreshed against the new desktop build, 90 namespaces,
   6,800 keys (~190,000 English characters). 1,300 entries are newly translated or retranslated:
@@ -161,7 +178,7 @@ MIT.
 Gói ngôn ngữ tiếng Việt cho DeepSeek Harness: thêm **Tiếng Việt** vào menu chọn ngôn ngữ của giao diện
 Web và nạp từ điển cho mọi plugin client có phát hành chuỗi tiếng Anh qua `ctx.locale`.
 
-**6.800 khoá / 90 namespace / ~190.000 ký tự nguồn** đã dịch, gồm trọn bộ `dsh-context` 0.100.1 (940 khoá) và hai plugin đi kèm `dsh-opencode-go`, `dsh-commandcode-provider`. Cập nhật cho DSH **0.4.0-rc.1** (27/12/2026).
+**7.101 khoá / 91 namespace** (khoảng 175.000 ký tự tiếng Anh của bộ chuỗi hiện hành) đã dịch, gồm trọn bộ `dsh-context` 0.100.1 (940 khoá), `settings.opencode-go` (649 khoá) và `michengai.codexUi` (234 khoá). Cập nhật cho DSH **0.4.0-rc.2** (02/01/2027). Từ 0.6.0, tên và mô tả của **18 gói plugin Thử nghiệm** (thẻ plugin, mục Thử nghiệm) cũng được dịch qua lớp phủ `resolveText`.
 
 Cài: làm theo **Settings → Plugins** của app, hoặc `dsh plugin --profile <profile> add dsh-locale-vi`,
 rồi tải lại trang và chọn **Cài đặt → Ngôn ngữ → Tiếng Việt**.
